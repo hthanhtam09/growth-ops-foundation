@@ -135,7 +135,7 @@ export function childEnv(ctx, t) {
 
 /** Pre-approved tools for headless runs (dontAsk denies everything else). L0 = read and query only. */
 export function allowedToolsFor(t) {
-  const read = ['Read', 'Grep', 'Glob', 'Bash(node --no-warnings growth/cli.mjs status*)', 'Bash(node --no-warnings growth/cli.mjs tasks*)', 'Bash(node --no-warnings growth/cli.mjs facts*)', 'Bash(sqlite3 -readonly *)', 'Bash(node -e *)']
+  const read = ['Read', 'Grep', 'Glob', 'Bash(node --no-warnings growth/cli.mjs status*)', 'Bash(node --no-warnings growth/cli.mjs tasks*)', 'Bash(node --no-warnings growth/cli.mjs facts*)', 'Bash(sqlite3 -readonly *)']
   if (t.permission_level !== 'L1') return read
   return [...read, 'Edit', 'Write', 'Bash(pnpm typecheck*)', 'Bash(pnpm lint*)', 'Bash(pnpm vitest *)', 'Bash(git diff*)', 'Bash(git status*)']
 }
