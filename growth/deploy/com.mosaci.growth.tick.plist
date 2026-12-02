@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEMPLATE — not installed. Runs `growth tick` every 15 minutes on the owner's Mac.
+     Install (owner): replace REPO and NODE paths, copy to ~/Library/LaunchAgents/, then
+       launchctl load ~/Library/LaunchAgents/com.mosaci.growth.tick.plist
+     Limits: runs only while the Mac is awake and the user is logged in; a sleeping Mac
+     catches up at the next tick (daily jobs run once when due). Paid jobs stay off until
+     budget.json is confirmed. Stop: `node growth/cli.mjs stop` or `touch growth/.data/STOP`,
+     uninstall with launchctl unload. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.mosaci.growth.tick</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>NODE_PATH_HERE/node</string>
+    <string>--no-warnings</string>
+    <string>REPO_PATH_HERE/growth/cli.mjs</string>
+    <string>tick</string>
+  </array>
+  <key>WorkingDirectory</key><string>REPO_PATH_HERE</string>
+  <key>StartInterval</key><integer>900</integer>
+  <key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>REPO_PATH_HERE/growth/.data/launchd.log</string>
+  <key>StandardErrorPath</key><string>REPO_PATH_HERE/growth/.data/launchd.err</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- Path to a read-only Google service-account key OUTSIDE the repo. -->
+    <key>GROWTH_GOOGLE_CREDENTIALS</key><string>/Users/USER/.config/mosaci-growth/google-sa.json</string>
+  </dict>
+</dict>
+</plist>

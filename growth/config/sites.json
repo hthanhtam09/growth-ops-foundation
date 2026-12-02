@@ -1,0 +1,15 @@
+{
+  "$comment": "Health check targets: public pages only, fixed list, polite delay. Mirrors KEY_PAGES in scripts/seo-smoke.mjs.",
+  "base_url": "https://mosacistudio.com",
+  "canonical_origin": "https://mosacistudio.com",
+  "user_agent": "MosaciGrowthOps-HealthCheck/0.1 (+site owner monitoring)",
+  "delay_ms": 1500,
+  "timeout_ms": 15000,
+  "max_pages": 15,
+  "key_pages": [
+    "/", "/pricing", "/blog", "/gallery",
+    "/color-by-number-generator", "/photo-to-coloring-page", "/mosaic-coloring-page-maker",
+    "/custom-color-by-number", "/monochrome-color-by-number", "/kdp-color-by-number",
+    "/coloring-book-generator", "/free-printables"
+  ]
+}

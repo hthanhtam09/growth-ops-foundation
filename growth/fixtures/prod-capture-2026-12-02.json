@@ -1,0 +1,122 @@
+{
+ "captured_at": "2026-12-02T09:58:00Z",
+ "vantage": "owner machine, Claude built-in browser, same-origin fetch",
+ "method": "http (read-only GET)",
+ "robots_txt_excerpt": "User-Agent: Bytespider\nDisallow: /\n\nUser-Agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\n\nSitemap: https://mosacistudio.com/sitemap.xml\n",
+ "sitemap": {
+  "status": 200,
+  "loc_count": 371,
+  "key_pages_present": [
+   "/",
+   "/pricing",
+   "/blog",
+   "/gallery",
+   "/color-by-number-generator",
+   "/photo-to-coloring-page",
+   "/mosaic-coloring-page-maker",
+   "/custom-color-by-number",
+   "/monochrome-color-by-number",
+   "/kdp-color-by-number",
+   "/coloring-book-generator",
+   "/free-printables"
+  ]
+ },
+ "pages": {
+  "/": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com",
+   "title": "Mosaci Studio — Color by Number Books From Your Own Images",
+   "description_present": true,
+   "h1": 1
+  },
+  "/pricing": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/pricing",
+   "title": "Pricing · Mosaci",
+   "description_present": true,
+   "h1": 1
+  },
+  "/blog": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/blog",
+   "title": "Color by Number &amp; KDP Coloring Book Guides · Mosaci",
+   "description_present": true,
+   "h1": 1
+  },
+  "/gallery": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/gallery",
+   "title": "Coloring Page Gallery — Examples by Category · Mosaci",
+   "description_present": true,
+   "h1": 1
+  },
+  "/color-by-number-generator": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/color-by-number-generator",
+   "title": "Color-by-Number Generator — Free Online Tool · Mosaci",
+   "description_present": true,
+   "h1": 1
+  },
+  "/photo-to-coloring-page": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/photo-to-coloring-page",
+   "title": "Photo to Coloring Page — Free Online Converter · Mosaci",
+   "description_present": true,
+   "h1": 1
+  },
+  "/mosaic-coloring-page-maker": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/mosaic-coloring-page-maker",
+   "title": "Mosaic Coloring Page Maker — Photo to Mosaic · Mosaci",
+   "description_present": true,
+   "h1": 1
+  },
+  "/custom-color-by-number": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/custom-color-by-number",
+   "title": "Custom Color by Number Gifts From Your Own Photos · Mosaci",
+   "description_present": true,
+   "h1": 1
+  },
+  "/monochrome-color-by-number": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/monochrome-color-by-number",
+   "title": "Monochrome Color by Number Mystery Generator · Mosaci",
+   "description_present": true,
+   "h1": 1
+  },
+  "/kdp-color-by-number": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/kdp-color-by-number",
+   "title": "KDP Color by Number Books — Print-Ready Interiors · Mosaci",
+   "description_present": true,
+   "h1": 1
+  },
+  "/coloring-book-generator": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/coloring-book-generator",
+   "title": "Coloring Book Generator for Print-Ready Interiors · Mosaci",
+   "description_present": true,
+   "h1": 1
+  },
+  "/free-printables": {
+   "status": 200,
+   "x_robots_tag": null,
+   "canonical": "https://mosacistudio.com/free-printables",
+   "title": "Free Color by Number &amp; Mark Printables — PDF · Mosaci",
+   "description_present": true,
+   "h1": 1
+  }
+ }
+}

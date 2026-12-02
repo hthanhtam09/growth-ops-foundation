@@ -1,0 +1,101 @@
+// Executors turn a task into an artifact. Two kinds:
+//  - fixture: deterministic, no network, no cost. Used for dry runs and tests.
+//  - claude: runs Claude Code headless as the task's agent, in a git worktree
+//    for code/content tasks. Paid → needs an owner-confirmed budget; the
+//    worst-case cost is reserved first and enforced by --max-budget-usd.
+
+import { spawn, execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { record, reserve } from './budget.mjs'
+import { assertAllowed, checkChangedPaths } from './policy.mjs'
+import { GrowthError, pj, sha256 } from './util.mjs'
+
+export function fixtureExecutor(script = {}) {
+  return {
+    dryRun: true,
+    async run(ctx, api) {
+      const step = api.checkpoint?.step ?? 0
+      api.logAction({ tool: 'fixture', action: 'repo.read', target: `task ${api.task.id} step ${step}`, result: 'ok' })
+      if (script.failWith) throw script.failWith(api)
+      if (script.waitMs) await new Promise((r, rej) => { const t = setTimeout(r, script.waitMs); api.signal.addEventListener('abort', () => { clearTimeout(t); rej(new GrowthError('killed', 'aborted')) }) })
+      api.saveCheckpoint({ step: step + 1 })
+      if (script.noChange) return { next: 'closed', summary: 'NO CHANGE: nothing worth changing', artifact: { result: 'NO CHANGE' } }
+      return { artifact: { kind: 'fixture', task: api.task.id, step: step + 1, body: script.body ?? 'draft' }, summary: 'fixture draft ready for QA' }
+    },
+  }
+}
+
+function buildPrompt(task) {
+  return [
+    `Growth Ops task ${task.id} (${task.task_type}).`,
+    `Goal: ${task.goal}`,
+    `Scope: ${task.scope_json}`,
+    `Evidence: ${task.evidence_json}`,
+    `Acceptance criteria: ${task.acceptance_json}`,
+    `Permission level: ${task.permission_level}. Allowed actions: ${task.allowed_actions_json}.`,
+    'Follow growth/instructions/GROWTH.md and your agent rules. Work only inside the current worktree.',
+    'Do not commit, push, deploy or publish. End with a JSON block {"summary","files_changed","verification","no_change"}.',
+  ].join('\n')
+}
+
+export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}) {
+  return {
+    dryRun: false,
+    async run(ctx, api) {
+      const t = api.task
+      const limits = pj(t.limits_json, {})
+      const cap = limits.max_cost_usd
+      assertAllowed(ctx.policy, { agent: t.agent, action: 'ai.call', task: t })
+      reserve(ctx, 'ai', cap) // throws budget error when no confirmed budget / over limit
+      if (!ctx.targetRepo) throw new GrowthError('missing_credential', 'GROWTH_TARGET_REPO (path to the Mosaci app checkout) is not set')
+      let cwd = ctx.targetRepo
+      if (t.permission_level === 'L1') cwd = ensureWorktree(ctx, t)
+      const args = ['-p', '--agent', t.agent, '--output-format', 'json', '--max-budget-usd', String(cap),
+        '--permission-mode', 'dontAsk', '--no-session-persistence']
+      if (model) args.push('--model', model)
+      api.logAction({ tool: 'claude', action: 'ai.call', target: `agent ${t.agent}`, result: 'started' })
+      const out = await new Promise((resolve, reject) => {
+        const child = spawnImpl(bin, args, { cwd, env: { ...process.env, GROWTH_TASK_ID: t.id }, stdio: ['pipe', 'pipe', 'pipe'] })
+        let stdout = ''
+        child.stdout.on('data', (d) => { stdout += d })
+        child.on('error', (e) => reject(new GrowthError('missing_credential', `claude CLI not runnable: ${e.message}`)))
+        child.on('close', (code) => code === 0 ? resolve(stdout) : reject(new GrowthError('transient', `claude exited ${code}`)))
+        api.signal.addEventListener('abort', () => child.kill('SIGTERM'), { once: true })
+        child.stdin.end(buildPrompt(t))
+      })
+      let parsed
+      try { parsed = JSON.parse(out) } catch { throw new GrowthError('transient', 'claude output was not JSON') }
+      const cost = Number(parsed.total_cost_usd ?? 0)
+      record(ctx, { category: 'ai', amountUsd: cost, runId: api.runId, taskId: t.id, note: `agent ${t.agent}` })
+      if (parsed.is_error) throw new GrowthError('transient', `agent error: ${String(parsed.result).slice(0, 200)}`, { costUsd: cost })
+      const tail = String(parsed.result ?? '').match(/\{[\s\S]*"summary"[\s\S]*\}\s*$/)?.[0]
+      const report = pj(tail, { summary: String(parsed.result ?? '').slice(0, 500) })
+      let diffStat = ''
+      let diffSha = null
+      if (cwd !== ctx.targetRepo) {
+        execFileSync('git', ['-C', cwd, 'add', '-N', '.'], { stdio: 'pipe' }) // intent-to-add so new files show in the diff (worktree index only)
+        const changed = execFileSync('git', ['-C', cwd, 'diff', '--name-only'], { encoding: 'utf8' }).split('\n').filter(Boolean)
+        const bad = checkChangedPaths(ctx.policy, t.agent, changed)
+        if (bad.length) throw new GrowthError('permission', `agent wrote outside its scope: ${bad.join(', ')}`, { costUsd: cost })
+        diffStat = execFileSync('git', ['-C', cwd, 'diff', '--stat'], { encoding: 'utf8' })
+        diffSha = sha256(execFileSync('git', ['-C', cwd, 'diff'], { encoding: 'utf8' }))
+      }
+      return {
+        artifact: { report, worktree: cwd !== ctx.targetRepo ? cwd : null, diffStat, diff_sha256: diffSha },
+        next: report.no_change ? 'closed' : 'review',
+        summary: report.no_change ? 'NO CHANGE' : report.summary,
+        costUsd: cost, tokensIn: parsed.usage?.input_tokens, tokensOut: parsed.usage?.output_tokens,
+      }
+    },
+  }
+}
+
+/** One worktree + branch per task, so agents never write the owner's checkout or each other's files. */
+export function ensureWorktree(ctx, task) {
+  const dir = join(ctx.dataDir, 'worktrees', task.id)
+  if (existsSync(dir)) return dir
+  mkdirSync(join(ctx.dataDir, 'worktrees'), { recursive: true })
+  execFileSync('git', ['-C', ctx.targetRepo, 'worktree', 'add', '-b', `growth/${task.id}`, dir, 'HEAD'], { stdio: 'pipe' })
+  return dir
+}

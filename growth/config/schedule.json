@@ -1,0 +1,17 @@
+{
+  "$comment": "Schedule is config, not prompt. Times are local to `timezone`. A job runs at most once per slot; `growth tick` must be called by an external timer (see README §Scheduler). paid=true jobs never run without an owner-confirmed budget.",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "tick_lock_minutes": 60,
+  "task_cooldown_days": 7,
+  "max_tasks_per_tick": 1,
+  "retention_days": 90,
+  "jobs": [
+    { "name": "health_daily",  "job": "health_check", "every": "daily",  "at": "07:00", "enabled": true,  "paid": false },
+    { "name": "gsc_daily",     "job": "sync_gsc",     "every": "daily",  "at": "07:15", "enabled": true,  "paid": false, "options": { "days": 3 } },
+    { "name": "ga4_daily",     "job": "sync_ga4",     "every": "daily",  "at": "07:20", "enabled": true,  "paid": false, "options": { "days": 3 } },
+    { "name": "bing_weekly",   "job": "sync_bing",    "every": "weekly", "weekday": 1, "at": "07:30", "enabled": false, "paid": false },
+    { "name": "agent_work",    "job": "agent_work",   "every": "daily",  "at": "08:00", "enabled": false, "paid": true },
+    { "name": "digest_weekly", "job": "digest",       "every": "weekly", "weekday": 1, "at": "08:30", "enabled": true,  "paid": false },
+    { "name": "prune_weekly",  "job": "prune",        "every": "weekly", "weekday": 0, "at": "03:00", "enabled": true,  "paid": false }
+  ]
+}

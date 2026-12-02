@@ -1,0 +1,27 @@
+# TEMPLATE — not active. Copy to .github/workflows/growth.yml only after the owner decides
+# to run Growth Ops on GitHub Actions. State: growth.db is restored/saved via actions/cache
+# (best-effort; a cache miss loses history, so prefer the Mac runner or a small VM for
+# long-lived state). Private repo minutes count against the account's Actions quota.
+name: growth-tick
+on:
+  schedule: [{ cron: '*/30 * * * *' }]
+  workflow_dispatch: {}
+permissions: { contents: read }
+concurrency: { group: growth-tick, cancel-in-progress: false }   # never overlap
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 24 }
+      - uses: actions/cache@v4
+        with: { path: growth/.data, key: growth-data-${{ github.run_id }}, restore-keys: growth-data- }
+      - name: tick (free jobs only unless budget.json is confirmed)
+        env:
+          GROWTH_GOOGLE_CREDENTIALS: ${{ runner.temp }}/sa.json
+          GOOGLE_SA_JSON: ${{ secrets.GROWTH_GOOGLE_SA_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SA_JSON" ]; then printf '%s' "$GOOGLE_SA_JSON" > "$GROWTH_GOOGLE_CREDENTIALS"; fi
+          node --no-warnings growth/cli.mjs tick

@@ -1,0 +1,14 @@
+{
+  "$comment": "Owner-set limits in USD. While confirmed_by_owner is false every paid action is refused (hard stop), whatever the numbers say. Agents must not edit this file. Ads spend is NOT controlled here: Ads changes are L3 and need a specific approval each time.",
+  "confirmed_by_owner": false,
+  "confirmed_ref": null,
+  "currency": "USD",
+  "limits": {
+    "ai":    { "per_run": 0, "per_day": 0, "per_month": 0 },
+    "media": { "per_run": 0, "per_day": 0, "per_month": 0 },
+    "other": { "per_run": 0, "per_day": 0, "per_month": 0 }
+  },
+  "soft_warn_ratio": 0.8,
+  "max_concurrency": 1,
+  "circuit_breaker": { "consecutive_failures": 3, "open_minutes": 360, "cost_anomaly_multiplier": 2 }
+}
