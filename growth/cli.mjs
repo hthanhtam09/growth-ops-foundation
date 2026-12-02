@@ -53,6 +53,7 @@ const commands = {
   decide KEY --value=.. --ref=.. (owner) ghi quyết định owner (có nguồn xác nhận)
   resolve FACT_ID --keep=new|old (owner) xử lý dữ liệu mâu thuẫn
   import-content FILE.csv        nạp content inventory từ CSV (url,intent,topic,...)
+  report ID                      báo cáo đầy đủ mới nhất của agent cho task
   prune [--days=90]              dọn log/evidence cũ theo retention`),
 
   status: () => {
@@ -107,6 +108,11 @@ const commands = {
       n++
     }
     show({ imported: n })
+  },
+  report: () => {
+    const e = ctx.db.prepare("SELECT path FROM evidence WHERE task_id = ? AND method = 'agent_report' ORDER BY created_at DESC LIMIT 1").get(args[0])
+    if (!e) fail('no agent report stored for this task')
+    show(readFileSync(join(ctx.dataDir, e.path), 'utf8'))
   },
   prune: () => show(prune(ctx, Number(flags.days ?? ctx.config.schedule.retention_days))),
 }
