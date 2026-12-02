@@ -118,6 +118,8 @@ export async function syncGa4(ctx, { days = 3 } = {}) {
     const ev = addEvidence(ctx, { runId, kind: 'metric_snapshot', method: 'api', verification: 'VERIFIED',
       summary: `GA4 ${stream.host} (${stream.measurementId.slice(0, 5)}…): ${n} rows; events with no data in window: ${missing.join(', ') || 'none'} (no data ≠ broken: may be consent/volume)`, source: 'ga4 data api' })
     noteResult(ctx, 'ga4', true)
+    const lastDate = rows.map((r) => r.date).sort().at(-1) ?? null
+    ctx.db.prepare('UPDATE sync_state SET last_data_date = ? WHERE source = ?').run(lastDate, 'ga4')
     endRun(ctx, runId, { status: 'ok' })
     return { rows: n, evidence: ev, missingEvents: missing }
   } catch (err) {

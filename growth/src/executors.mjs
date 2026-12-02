@@ -59,6 +59,8 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
       const args = ['-p', '--agents', agentsFile, '--agent', t.agent, '--output-format', 'json', ...(ctx.config.budget.auth === 'subscription' ? [] : ['--max-budget-usd', String(cap)]),
         '--permission-mode', 'dontAsk', '--no-session-persistence', '--allowedTools', ...allowedToolsFor(t)]
       if (model) args.push('--model', model)
+      // Read access to the app repo (docs/MEASUREMENT.md, code) for analysis and QA.
+      if (ctx.targetRepo && cwd === ctx.repoRoot) args.push('--add-dir', ctx.targetRepo)
       api.logAction({ tool: 'claude', action: 'ai.call', target: `agent ${t.agent}`, result: 'started' })
       const out = await new Promise((resolve, reject) => {
         const child = spawnImpl(bin, args, { cwd, env: childEnv(ctx, t), stdio: ['pipe', 'pipe', 'pipe'] })
