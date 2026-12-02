@@ -1,8 +1,8 @@
 {
   "$comment": "Owner-set limits in USD. While confirmed_by_owner is false every paid action is refused (hard stop), whatever the numbers say. Agents must not edit this file. Ads spend is NOT controlled here: Ads changes are L3 and need a specific approval each time. auth=subscription: headless runs use the Claude Pro/Max login on this Mac (ANTHROPIC_API_KEY is removed from the child env); USD figures are then estimated usage caps, not charges.",
   "auth": "subscription",
-  "confirmed_by_owner": false,
-  "confirmed_ref": null,
+  "confirmed_by_owner": true,
+  "confirmed_ref": "owner in project thread 2026-12-02 21:56 +07: use Claude Pro subscription, no USD budget",
   "currency": "USD",
   "limits": {
     "ai": {
@@ -27,5 +27,10 @@
     "consecutive_failures": 3,
     "open_minutes": 360,
     "cost_anomaly_multiplier": 2
+  },
+  "subscription_limits": {
+    "$comment": "Pro quota guard instead of USD: caps agent runs and run time.",
+    "agent_runs_per_day": 3,
+    "max_run_minutes": 20
   }
 }

@@ -27,6 +27,14 @@ export function usage(ctx, category) {
 export function reserve(ctx, category, maxCostUsd) {
   const b = ctx.config.budget
   if (!b.confirmed_by_owner) throw new GrowthError('budget', 'no owner-confirmed budget: paid actions are off')
+  if (b.auth === 'subscription' && category === 'ai') {
+    // No money is spent: guard the plan's quota by counting agent runs today.
+    const sl = b.subscription_limits ?? { agent_runs_per_day: 3 }
+    const since = windowStarts(ctx).day
+    const n = ctx.db.prepare("SELECT COUNT(*) n FROM runs WHERE job LIKE 'task:%' AND dry_run = 0 AND started_at >= ?").get(since).n
+    if (n > sl.agent_runs_per_day) throw new GrowthError('budget', `daily agent run cap ${sl.agent_runs_per_day} reached (Pro quota guard)`)
+    return { warn: n >= sl.agent_runs_per_day, usage: usage(ctx, 'ai') }
+  }
   const lim = b.limits[category]
   if (!lim) throw new GrowthError('budget', `no budget category "${category}"`)
   if (!(maxCostUsd > 0)) throw new GrowthError('budget', 'a paid step must declare a positive worst-case cost')

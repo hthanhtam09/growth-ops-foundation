@@ -20,7 +20,7 @@ export function makeCtx({ executors, budget, policy, schedule, fetchImpl, now = 
     dataDir: dir, now, fetchImpl,
     configOverrides: {
       policy: { ...base.policy, ...(policy ?? {}) },
-      budget: { ...base.budget, ...(budget ?? {}) },
+      budget: { ...base.budget, auth: 'api', confirmed_by_owner: false, limits: { ai: { per_run: 0, per_day: 0, per_month: 0 }, media: { per_run: 0, per_day: 0, per_month: 0 }, other: { per_run: 0, per_day: 0, per_month: 0 } }, ...(budget ?? {}) },
       schedule: { ...base.schedule, ...(schedule ?? {}) },
     },
     executors: executors ?? { analysis: fixtureExecutor(), content_upgrade: fixtureExecutor() },

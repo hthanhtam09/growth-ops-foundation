@@ -447,7 +447,9 @@ test('runner network failure is NOT reported as the site being down', async () =
 test('context loads committed config with safe defaults', () => {
   const ctx = createContext({ dbFile: ':memory:' })
   assert.equal(ctx.policy.mode, 'bootstrap')
-  assert.equal(ctx.config.budget.confirmed_by_owner, false)
+  assert.equal(ctx.config.budget.auth, 'subscription')
+  assert.ok(ctx.config.budget.subscription_limits.agent_runs_per_day > 0)
+  assert.equal(ctx.config.budget.limits.media.per_month, 0)
   assert.deepEqual(ctx.policy.l2_allow, [])
   assert.ok(!existsSync(join(ctx.repoRoot, 'growth', 'config', 'credentials.json')))
 })
@@ -484,4 +486,12 @@ test('subscription mode never passes an API key to the agent process', async () 
   delete process.env.ANTHROPIC_API_KEY
   assert.equal(env.ANTHROPIC_API_KEY, undefined)
   assert.equal(env.GROWTH_TASK_ID, 'T1')
+})
+
+test('subscription mode: no USD cap, but a daily agent-run cap still stops work', () => {
+  const ctx = makeCtx({ budget: { auth: 'subscription', confirmed_by_owner: true, subscription_limits: { agent_runs_per_day: 1 } } })
+  assert.doesNotThrow(() => reserve(ctx, 'ai', 0))
+  ctx.db.prepare("INSERT INTO runs(id, job, started_at, status, dry_run) VALUES ('r1','task:analysis',?, 'ok', 0), ('r2','task:analysis',?, 'ok', 0)").run(ctx.now().toISOString(), ctx.now().toISOString())
+  assert.throws(() => reserve(ctx, 'ai', 0), /Pro quota guard/)
+  assert.throws(() => reserve(ctx, 'media', 1), /run cap/)
 })

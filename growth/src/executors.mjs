@@ -52,7 +52,7 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
       let cwd = ctx.targetRepo
       if (t.permission_level === 'L1') cwd = ensureWorktree(ctx, t)
       const agentsFile = writeAgentsJson(ctx)
-      const args = ['-p', '--agents', agentsFile, '--agent', t.agent, '--output-format', 'json', '--max-budget-usd', String(cap),
+      const args = ['-p', '--agents', agentsFile, '--agent', t.agent, '--output-format', 'json', ...(ctx.config.budget.auth === 'subscription' ? [] : ['--max-budget-usd', String(cap)]),
         '--permission-mode', 'dontAsk', '--no-session-persistence']
       if (model) args.push('--model', model)
       api.logAction({ tool: 'claude', action: 'ai.call', target: `agent ${t.agent}`, result: 'started' })
@@ -68,7 +68,7 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
       let parsed
       try { parsed = JSON.parse(out) } catch { throw new GrowthError('transient', 'claude output was not JSON') }
       const cost = Number(parsed.total_cost_usd ?? 0)
-      record(ctx, { category: 'ai', amountUsd: cost, runId: api.runId, taskId: t.id, note: `agent ${t.agent}` })
+      if (ctx.config.budget.auth !== 'subscription') record(ctx, { category: 'ai', amountUsd: cost, runId: api.runId, taskId: t.id, note: `agent ${t.agent}` })
       if (parsed.is_error) throw new GrowthError('transient', `agent error: ${String(parsed.result).slice(0, 200)}`, { costUsd: cost })
       const tail = String(parsed.result ?? '').match(/\{[\s\S]*"summary"[\s\S]*\}\s*$/)?.[0]
       const report = pj(tail, { summary: String(parsed.result ?? '').slice(0, 500) })
