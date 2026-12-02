@@ -66,7 +66,7 @@ Bảng chính trong `growth.db`: `tasks`, `task_events`, `runs`, `actions`, `evi
 
 ## 5. Scheduler
 
-`tick` là một lần chạy ngắn; cần một timer ngoài gọi nó. Lịch nằm ở `growth/config/schedule.json` (giờ Việt Nam): health 07:00, GSC 07:15, GA4 07:20 hằng ngày; digest thứ Hai 08:30; prune Chủ nhật. `agent_work` (trả phí) và Bing đang `enabled: false`.
+`tick` là một lần chạy ngắn; cần một timer ngoài gọi nó. Lịch nằm ở `growth/config/schedule.json` (giờ Việt Nam): health 09:00, GSC 09:15, GA4 09:20 hằng ngày; digest thứ Hai 09:30; prune Chủ nhật. `agent_work` (trả phí) và Bing đang `enabled: false`.
 
 Ba lựa chọn hạ tầng (owner chọn, chưa cài cái nào):
 

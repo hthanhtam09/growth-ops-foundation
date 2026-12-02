@@ -6,12 +6,12 @@
   "max_tasks_per_tick": 1,
   "retention_days": 90,
   "jobs": [
-    { "name": "health_daily",  "job": "health_check", "every": "daily",  "at": "07:00", "enabled": true,  "paid": false },
-    { "name": "gsc_daily",     "job": "sync_gsc",     "every": "daily",  "at": "07:15", "enabled": true,  "paid": false, "options": { "days": 3 } },
-    { "name": "ga4_daily",     "job": "sync_ga4",     "every": "daily",  "at": "07:20", "enabled": true,  "paid": false, "options": { "days": 3 } },
-    { "name": "bing_weekly",   "job": "sync_bing",    "every": "weekly", "weekday": 1, "at": "07:30", "enabled": false, "paid": false },
-    { "name": "agent_work",    "job": "agent_work",   "every": "daily",  "at": "08:00", "enabled": false, "paid": true },
-    { "name": "digest_weekly", "job": "digest",       "every": "weekly", "weekday": 1, "at": "08:30", "enabled": true,  "paid": false },
+    { "name": "health_daily",  "job": "health_check", "every": "daily",  "at": "09:00", "enabled": true,  "paid": false },
+    { "name": "gsc_daily",     "job": "sync_gsc",     "every": "daily",  "at": "09:15", "enabled": true,  "paid": false, "options": { "days": 3 } },
+    { "name": "ga4_daily",     "job": "sync_ga4",     "every": "daily",  "at": "09:20", "enabled": true,  "paid": false, "options": { "days": 3 } },
+    { "name": "bing_weekly",   "job": "sync_bing",    "every": "weekly", "weekday": 1, "at": "09:30", "enabled": false, "paid": false },
+    { "name": "agent_work",    "job": "agent_work",   "every": "daily",  "at": "10:00", "enabled": false, "paid": true },
+    { "name": "digest_weekly", "job": "digest",       "every": "weekly", "weekday": 1, "at": "09:30", "enabled": true,  "paid": false },
     { "name": "prune_weekly",  "job": "prune",        "every": "weekly", "weekday": 0, "at": "03:00", "enabled": true,  "paid": false }
   ]
 }
