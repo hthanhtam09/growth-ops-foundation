@@ -8,6 +8,7 @@ import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { record, reserve } from './budget.mjs'
+import { addEvidence } from './log.mjs'
 import { assertAllowed, checkChangedPaths } from './policy.mjs'
 import { GrowthError, pj, sha256 } from './util.mjs'
 
@@ -75,6 +76,9 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
       if (parsed.is_error) throw new GrowthError('transient', `agent error: ${String(parsed.result).slice(0, 200)}`, { costUsd: cost })
       const tail = String(parsed.result ?? '').match(/\{[\s\S]*"summary"[\s\S]*\}\s*$/)?.[0]
       const report = pj(tail, { summary: String(parsed.result ?? '').slice(0, 500) })
+      // Keep the agent's full output as evidence; the artifact holds the structured part.
+      const reportEvidence = addEvidence(ctx, { taskId: t.id, runId: api.runId, kind: 'note', verification: 'NOT_VERIFIED', method: 'agent_report',
+        summary: `full report from ${t.agent} (not yet QA'd)`, payload: String(parsed.result ?? '') })
       let diffStat = ''
       let diffSha = null
       if (cwd !== ctx.repoRoot) {
@@ -86,7 +90,7 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
         diffSha = sha256(execFileSync('git', ['-C', cwd, 'diff'], { encoding: 'utf8' }))
       }
       return {
-        artifact: { report, worktree: cwd !== ctx.repoRoot ? cwd : null, diffStat, diff_sha256: diffSha },
+        artifact: { report, report_evidence: reportEvidence, worktree: cwd !== ctx.repoRoot ? cwd : null, diffStat, diff_sha256: diffSha },
         next: report.no_change ? 'closed' : 'review',
         summary: report.no_change ? 'NO CHANGE' : report.summary,
         costUsd: cost, tokensIn: parsed.usage?.input_tokens, tokensOut: parsed.usage?.output_tokens,
