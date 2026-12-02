@@ -475,3 +475,13 @@ test('agents JSON for --agents carries all seven growth agents with prompts', as
   assert.ok(!a['growth-qa'].tools.includes('Edit'))
   assert.equal(a['growth-lead'].tools[4], 'Agent(growth-analyst, growth-editor, growth-visual, growth-engineer, growth-distribution, growth-qa)')
 })
+
+test('subscription mode never passes an API key to the agent process', async () => {
+  const { childEnv } = await import('../src/executors.mjs')
+  process.env.ANTHROPIC_API_KEY = 'sk-test'
+  const ctx = makeCtx({ budget: { auth: 'subscription' } })
+  const env = childEnv(ctx, { id: 'T1' })
+  delete process.env.ANTHROPIC_API_KEY
+  assert.equal(env.ANTHROPIC_API_KEY, undefined)
+  assert.equal(env.GROWTH_TASK_ID, 'T1')
+})

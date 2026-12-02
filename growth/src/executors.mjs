@@ -57,7 +57,7 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
       if (model) args.push('--model', model)
       api.logAction({ tool: 'claude', action: 'ai.call', target: `agent ${t.agent}`, result: 'started' })
       const out = await new Promise((resolve, reject) => {
-        const child = spawnImpl(bin, args, { cwd, env: { ...process.env, GROWTH_TASK_ID: t.id }, stdio: ['pipe', 'pipe', 'pipe'] })
+        const child = spawnImpl(bin, args, { cwd, env: childEnv(ctx, t), stdio: ['pipe', 'pipe', 'pipe'] })
         let stdout = ''
         child.stdout.on('data', (d) => { stdout += d })
         child.on('error', (e) => reject(new GrowthError('missing_credential', `claude CLI not runnable: ${e.message}`)))
@@ -118,4 +118,14 @@ export function writeAgentsJson(ctx) {
   const file = join(ctx.dataDir, 'agents.json')
   writeFileSync(file, JSON.stringify(out, null, 2))
   return file
+}
+
+/** Subscription mode drops API-key variables so Claude Code uses the owner's claude.ai login. */
+export function childEnv(ctx, t) {
+  const env = { ...process.env, GROWTH_TASK_ID: t.id, GROWTH_AGENT: '1' }
+  if (ctx.config.budget.auth === 'subscription') {
+    delete env.ANTHROPIC_API_KEY
+    delete env.ANTHROPIC_AUTH_TOKEN
+  }
+  return env
 }
