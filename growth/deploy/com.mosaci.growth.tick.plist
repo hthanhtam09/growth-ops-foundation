@@ -25,6 +25,8 @@
   <key>EnvironmentVariables</key>
   <dict>
     <!-- Path to a read-only Google service-account key OUTSIDE the repo. -->
+    <!-- Mosaci app checkout that agents work on (in their own git worktrees). -->
+    <key>GROWTH_TARGET_REPO</key><string>TARGET_REPO_HERE</string>
     <key>GROWTH_GOOGLE_CREDENTIALS</key><string>/Users/USER/.config/mosaci-growth/google-sa.json</string>
   </dict>
 </dict>

@@ -465,3 +465,13 @@ test('every policy agent has a Claude Code agent file with matching frontmatter'
     if (['growth-qa.md', 'growth-analyst.md'].includes(f)) assert.ok(!/\b(Edit|Write)\b/.test(fm.match(/^tools: (.+)$/m)[1]), `${f} must not edit`)
   }
 })
+
+test('agents JSON for --agents carries all seven growth agents with prompts', async () => {
+  const { writeAgentsJson } = await import('../src/executors.mjs')
+  const ctx = makeCtx()
+  const a = JSON.parse(readFileSync(writeAgentsJson(ctx), 'utf8'))
+  assert.equal(Object.keys(a).length, 7)
+  assert.ok(a['growth-qa'].prompt.includes('Independent QA'))
+  assert.ok(!a['growth-qa'].tools.includes('Edit'))
+  assert.equal(a['growth-lead'].tools[4], 'Agent(growth-analyst, growth-editor, growth-visual, growth-engineer, growth-distribution, growth-qa)')
+})

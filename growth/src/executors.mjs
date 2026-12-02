@@ -5,7 +5,7 @@
 //    worst-case cost is reserved first and enforced by --max-budget-usd.
 
 import { spawn, execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { record, reserve } from './budget.mjs'
 import { assertAllowed, checkChangedPaths } from './policy.mjs'
@@ -51,7 +51,8 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
       if (!ctx.targetRepo) throw new GrowthError('missing_credential', 'GROWTH_TARGET_REPO (path to the Mosaci app checkout) is not set')
       let cwd = ctx.targetRepo
       if (t.permission_level === 'L1') cwd = ensureWorktree(ctx, t)
-      const args = ['-p', '--agent', t.agent, '--output-format', 'json', '--max-budget-usd', String(cap),
+      const agentsFile = writeAgentsJson(ctx)
+      const args = ['-p', '--agents', agentsFile, '--agent', t.agent, '--output-format', 'json', '--max-budget-usd', String(cap),
         '--permission-mode', 'dontAsk', '--no-session-persistence']
       if (model) args.push('--model', model)
       api.logAction({ tool: 'claude', action: 'ai.call', target: `agent ${t.agent}`, result: 'started' })
@@ -98,4 +99,23 @@ export function ensureWorktree(ctx, task) {
   mkdirSync(join(ctx.dataDir, 'worktrees'), { recursive: true })
   execFileSync('git', ['-C', ctx.targetRepo, 'worktree', 'add', '-b', `growth/${task.id}`, dir, 'HEAD'], { stdio: 'pipe' })
   return dir
+}
+
+/**
+ * The app repo does not carry the growth agents, so they are passed to
+ * Claude Code with --agents (a JSON file built from .claude/agents/growth-*.md)
+ * instead of being copied into the app's worktree.
+ */
+export function writeAgentsJson(ctx) {
+  const dir = join(ctx.repoRoot, '.claude', 'agents')
+  const out = {}
+  for (const f of readdirSync(dir).filter((x) => /^growth-.*\.md$/.test(x))) {
+    const [, fm, body] = readFileSync(join(dir, f), 'utf8').match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
+    const get = (k) => fm.match(new RegExp(`^${k}: (.+)$`, 'm'))?.[1]
+    out[get('name')] = { description: get('description'), prompt: body.trim(), tools: get('tools')?.split(/,\s*(?![^(]*\))/), model: get('model') }
+  }
+  mkdirSync(ctx.dataDir, { recursive: true })
+  const file = join(ctx.dataDir, 'agents.json')
+  writeFileSync(file, JSON.stringify(out, null, 2))
+  return file
 }
