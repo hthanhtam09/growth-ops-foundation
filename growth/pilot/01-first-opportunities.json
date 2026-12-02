@@ -1,0 +1,17 @@
+{
+  "dedupe_key": "pilot:first-opportunities:2026-12",
+  "title": "Pilot: tìm tối đa 3 cơ hội từ dữ liệu GSC/GA4 đã đồng bộ",
+  "goal": "Read the synced GSC and GA4 metrics in growth/.data/growth.db (read-only) and the content inventory, then report at most 3 evidence-backed opportunities (impact/confidence/effort) or NO CHANGE. Write nothing outside your report.",
+  "task_type": "analysis",
+  "agent": "growth-analyst",
+  "permission_level": "L0",
+  "priority": 2,
+  "scope": { "data": "growth/.data/growth.db tables metrics, sync_state, content_inventory", "writes": "none" },
+  "acceptance": [
+    "Each finding states dates, time zone, row counts and data limits",
+    "Observation vs hypothesis separated; VERIFIED / INDICATION / NOT VERIFIED on every claim",
+    "No search volume inferred from impressions",
+    "At most 3 opportunities, or NO CHANGE"
+  ],
+  "limits": { "timeout_s": 900, "max_runs": 2, "max_cost_usd": 0 }
+}
