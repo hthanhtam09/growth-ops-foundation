@@ -48,9 +48,12 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
       const cap = limits.max_cost_usd
       assertAllowed(ctx.policy, { agent: t.agent, action: 'ai.call', task: t })
       reserve(ctx, 'ai', cap) // throws budget error when no confirmed budget / over limit
-      if (!ctx.targetRepo) throw new GrowthError('missing_credential', 'GROWTH_TARGET_REPO (path to the Mosaci app checkout) is not set')
-      let cwd = ctx.targetRepo
-      if (t.permission_level === 'L1') cwd = ensureWorktree(ctx, t)
+      // L0 (analysis) runs in the growth repo, where growth.db lives; L1 work runs in a worktree of the app repo.
+      let cwd = ctx.repoRoot
+      if (t.permission_level === 'L1') {
+        if (!ctx.targetRepo) throw new GrowthError('missing_credential', 'GROWTH_TARGET_REPO (path to the Mosaci app checkout) is not set')
+        cwd = ensureWorktree(ctx, t)
+      }
       const agentsFile = writeAgentsJson(ctx)
       const args = ['-p', '--agents', agentsFile, '--agent', t.agent, '--output-format', 'json', ...(ctx.config.budget.auth === 'subscription' ? [] : ['--max-budget-usd', String(cap)]),
         '--permission-mode', 'dontAsk', '--no-session-persistence']
@@ -74,7 +77,7 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
       const report = pj(tail, { summary: String(parsed.result ?? '').slice(0, 500) })
       let diffStat = ''
       let diffSha = null
-      if (cwd !== ctx.targetRepo) {
+      if (cwd !== ctx.repoRoot) {
         execFileSync('git', ['-C', cwd, 'add', '-N', '.'], { stdio: 'pipe' }) // intent-to-add so new files show in the diff (worktree index only)
         const changed = execFileSync('git', ['-C', cwd, 'diff', '--name-only'], { encoding: 'utf8' }).split('\n').filter(Boolean)
         const bad = checkChangedPaths(ctx.policy, t.agent, changed)
@@ -83,7 +86,7 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
         diffSha = sha256(execFileSync('git', ['-C', cwd, 'diff'], { encoding: 'utf8' }))
       }
       return {
-        artifact: { report, worktree: cwd !== ctx.targetRepo ? cwd : null, diffStat, diff_sha256: diffSha },
+        artifact: { report, worktree: cwd !== ctx.repoRoot ? cwd : null, diffStat, diff_sha256: diffSha },
         next: report.no_change ? 'closed' : 'review',
         summary: report.no_change ? 'NO CHANGE' : report.summary,
         costUsd: cost, tokensIn: parsed.usage?.input_tokens, tokensOut: parsed.usage?.output_tokens,
