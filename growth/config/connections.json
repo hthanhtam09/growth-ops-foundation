@@ -2,7 +2,7 @@
   "$comment": "Identifiers only. NO credentials here: the service-account key path is GROWTH_GOOGLE_CREDENTIALS (outside the repo), Bing key is BING_WEBMASTER_API_KEY in the runner's env/keychain. Fill these after the owner confirms which property is production.",
   "gsc": { "site_url": "sc-domain:mosacistudio.com", "$hint": "sc-domain:mosacistudio.com or https://mosacistudio.com/ — whichever property the owner verifies" },
   "ga4": {
-    "property_id": null,
+    "property_id": "555331017",
     "expected_host": "mosacistudio.com",
     "expected_measurement_id": "G-TJBGEDKNYR",
     "$hint": "expected_measurement_id defaults to NEXT_PUBLIC_GA_MEASUREMENT_ID in .env.production; sync refuses a property whose web stream does not match (dev/prod guard)",
