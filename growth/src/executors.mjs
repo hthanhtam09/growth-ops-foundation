@@ -56,7 +56,7 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
       }
       const agentsFile = writeAgentsJson(ctx)
       const args = ['-p', '--agents', agentsFile, '--agent', t.agent, '--output-format', 'json', ...(ctx.config.budget.auth === 'subscription' ? [] : ['--max-budget-usd', String(cap)]),
-        '--permission-mode', 'dontAsk', '--no-session-persistence']
+        '--permission-mode', 'dontAsk', '--no-session-persistence', '--allowedTools', ...allowedToolsFor(t)]
       if (model) args.push('--model', model)
       api.logAction({ tool: 'claude', action: 'ai.call', target: `agent ${t.agent}`, result: 'started' })
       const out = await new Promise((resolve, reject) => {
@@ -131,4 +131,11 @@ export function childEnv(ctx, t) {
     delete env.ANTHROPIC_AUTH_TOKEN
   }
   return env
+}
+
+/** Pre-approved tools for headless runs (dontAsk denies everything else). L0 = read and query only. */
+export function allowedToolsFor(t) {
+  const read = ['Read', 'Grep', 'Glob', 'Bash(node --no-warnings growth/cli.mjs status*)', 'Bash(node --no-warnings growth/cli.mjs tasks*)', 'Bash(node --no-warnings growth/cli.mjs facts*)', 'Bash(sqlite3 -readonly *)', 'Bash(node -e *)']
+  if (t.permission_level !== 'L1') return read
+  return [...read, 'Edit', 'Write', 'Bash(pnpm typecheck*)', 'Bash(pnpm lint*)', 'Bash(pnpm vitest *)', 'Bash(git diff*)', 'Bash(git status*)']
 }
