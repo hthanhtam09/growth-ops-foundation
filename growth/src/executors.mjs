@@ -81,6 +81,10 @@ export function claudeExecutor({ bin = 'claude', model, spawnImpl = spawn } = {}
       // Keep the agent's full output as evidence; the artifact holds the structured part.
       const reportEvidence = addEvidence(ctx, { taskId: t.id, runId: api.runId, kind: 'note', verification: 'NOT_VERIFIED', method: 'agent_report',
         summary: `full report from ${t.agent} (not yet QA'd)`, payload: String(parsed.result ?? '') })
+      if (Array.isArray(parsed.permission_denials) && parsed.permission_denials.length) {
+        api.logAction({ tool: 'claude', action: 'permission.denied', target: `agent ${t.agent}`,
+          result: JSON.stringify(parsed.permission_denials.map((d) => ({ tool: d.tool_name, input: d.tool_input })) ).slice(0, 2000) })
+      }
       let diffStat = ''
       let diffSha = null
       if (cwd !== ctx.repoRoot) {
