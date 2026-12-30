@@ -68,18 +68,21 @@ export async function syncGsc(ctx, { days = 3, dimensions = ['date', 'query', 'p
       return { date: dims.date, dims, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position }
     })
     const n = storeMetricRows(ctx, 'gsc', res.tz, rows)
-    // Query-level rows leave out anonymized queries (often most clicks), so page
-    // totals summed from 'gsc' undercount. A second pull without the query
-    // dimension gives true page totals, stored as source 'gsc_page'.
-    const pageDims = dimensions.filter((d) => d !== 'query')
+    // Any page x (country|device|query) breakdown drops ~80% of impressions on
+    // this site (Google privacy filtering; measured 2026-12-30: 33 vs 161 clicks
+    // for the generator page). True totals need page without other dimensions:
+    // 'gsc_page' = [date, page], 'gsc_site' = [date]. Use these for totals;
+    // 'gsc' rows are only for query/country/device shares.
+    const range = { startDate: dateInTz(start, 'America/Los_Angeles'), endDate: dateInTz(end, 'America/Los_Angeles') }
     let nPage = 0
-    if (pageDims.length !== dimensions.length) {
-      const resP = await gscQuery({ fetchImpl, token, siteUrl: conn.site_url, startDate: dateInTz(start, 'America/Los_Angeles'), endDate: dateInTz(end, 'America/Los_Angeles'), dimensions: pageDims })
-      nPage = storeMetricRows(ctx, 'gsc_page', resP.tz, resP.rows.map((r) => {
-        const dims = Object.fromEntries(pageDims.map((d, i) => [d, r.keys[i]]))
-        return { date: dims.date, dims, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position }
+    for (const [src, dims] of [['gsc_page', ['date', 'page']], ['gsc_site', ['date']]]) {
+      const resP = await gscQuery({ fetchImpl, token, siteUrl: conn.site_url, ...range, dimensions: dims })
+      const m = storeMetricRows(ctx, src, resP.tz, resP.rows.map((r) => {
+        const d = Object.fromEntries(dims.map((k, i) => [k, r.keys[i]]))
+        return { date: d.date, dims: d, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position }
       }))
-      logAction(ctx, { runId, tool: 'gsc', action: 'gsc.read', target: conn.site_url, result: `${nPage} page-level rows` })
+      if (src === 'gsc_page') nPage = m
+      logAction(ctx, { runId, tool: 'gsc', action: 'gsc.read', target: conn.site_url, result: `${m} ${src} rows` })
     }
     logAction(ctx, { runId, tool: 'gsc', action: 'gsc.read', target: conn.site_url, result: `${n} rows` })
     const ev = addEvidence(ctx, { runId, kind: 'metric_snapshot', method: 'api', verification: 'VERIFIED',
