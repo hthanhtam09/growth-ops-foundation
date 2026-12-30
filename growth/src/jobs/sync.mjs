@@ -68,13 +68,26 @@ export async function syncGsc(ctx, { days = 3, dimensions = ['date', 'query', 'p
       return { date: dims.date, dims, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position }
     })
     const n = storeMetricRows(ctx, 'gsc', res.tz, rows)
+    // Query-level rows leave out anonymized queries (often most clicks), so page
+    // totals summed from 'gsc' undercount. A second pull without the query
+    // dimension gives true page totals, stored as source 'gsc_page'.
+    const pageDims = dimensions.filter((d) => d !== 'query')
+    let nPage = 0
+    if (pageDims.length !== dimensions.length) {
+      const resP = await gscQuery({ fetchImpl, token, siteUrl: conn.site_url, startDate: dateInTz(start, 'America/Los_Angeles'), endDate: dateInTz(end, 'America/Los_Angeles'), dimensions: pageDims })
+      nPage = storeMetricRows(ctx, 'gsc_page', resP.tz, resP.rows.map((r) => {
+        const dims = Object.fromEntries(pageDims.map((d, i) => [d, r.keys[i]]))
+        return { date: dims.date, dims, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position }
+      }))
+      logAction(ctx, { runId, tool: 'gsc', action: 'gsc.read', target: conn.site_url, result: `${nPage} page-level rows` })
+    }
     logAction(ctx, { runId, tool: 'gsc', action: 'gsc.read', target: conn.site_url, result: `${n} rows` })
     const ev = addEvidence(ctx, { runId, kind: 'metric_snapshot', method: 'api', verification: 'VERIFIED',
       summary: `GSC ${conn.site_url} ${rows[0]?.date ?? '-'}..: ${n} rows (${res.limits.join('; ')})`, source: 'gsc api' })
     noteResult(ctx, 'gsc', true)
     ctx.db.prepare('UPDATE sync_state SET last_data_date = ? WHERE source = ?').run(dateInTz(end, 'America/Los_Angeles'), 'gsc')
     endRun(ctx, runId, { status: 'ok' })
-    return { rows: n, evidence: ev, truncated: res.truncated }
+    return { rows: n, pageRows: nPage, evidence: ev, truncated: res.truncated }
   } catch (err) {
     endRun(ctx, runId, { status: 'error', error: err.message, errorClass: err.errorClass })
     noteResult(ctx, 'gsc', false, err.message)

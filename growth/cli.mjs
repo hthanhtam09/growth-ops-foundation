@@ -12,6 +12,7 @@ import { costReport } from './src/budget.mjs'
 import { killSwitch, prune, setKillSwitch } from './src/log.mjs'
 import { listFacts, putFact, resolveConflict, upsertContent } from './src/memory.mjs'
 import { tick } from './src/scheduler.mjs'
+import { syncGsc } from './src/jobs/sync.mjs'
 import { runTask } from './src/runner.mjs'
 import { buildDigest, writeDigest } from './src/jobs/digest.mjs'
 import { pj } from './src/util.mjs'
@@ -54,7 +55,8 @@ const commands = {
   resolve FACT_ID --keep=new|old (owner) xử lý dữ liệu mâu thuẫn
   import-content FILE.csv        nạp content inventory từ CSV (url,intent,topic,...)
   report ID                      báo cáo đầy đủ mới nhất của agent cho task
-  prune [--days=90]              dọn log/evidence cũ theo retention`),
+  prune [--days=90]              dọn log/evidence cũ theo retention
+  backfill-gsc [--days=30]       kéo lại GSC (cả query-level và page-level) cho N ngày`),
 
   status: () => {
     const byState = Object.fromEntries(ctx.db.prepare('SELECT state, COUNT(*) n FROM tasks GROUP BY state').all().map((r) => [r.state, r.n]))
@@ -114,6 +116,7 @@ const commands = {
     if (!e) fail('no agent report stored for this task')
     show(readFileSync(join(ctx.dataDir, e.path), 'utf8'))
   },
+  'backfill-gsc': async () => show(await syncGsc(ctx, { days: Math.min(480, Number(flags.days ?? 30)) })),
   prune: () => show(prune(ctx, Number(flags.days ?? ctx.config.schedule.retention_days))),
 }
 
