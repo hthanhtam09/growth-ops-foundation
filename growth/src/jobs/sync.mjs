@@ -129,6 +129,23 @@ export async function syncGa4(ctx, { days = 3 } = {}) {
         values: { eventCount: Number(r.metricValues[0].value), totalUsers: Number(r.metricValues[1].value) } }
     })
     const n = storeMetricRows(ctx, 'ga4', report.metadata?.timeZone ?? 'property', rows)
+    // Funnel by acquisition channel: who first came from Organic Search and
+    // went on to sign up, export or buy. Consent-mode limited (only users who
+    // accepted analytics cookies), so it is a lower bound, never a total.
+    const funnelEvents = ['signup_completed', 'export_completed', 'checkout_started', 'purchase'].filter((e) => events.includes(e))
+    const fr = await ga4RunReport({ fetchImpl, token, propertyId: conn.property_id, body: {
+      dateRanges: [{ startDate: `${days}daysAgo`, endDate: 'yesterday' }],
+      dimensions: [{ name: 'date' }, { name: 'eventName' }, { name: 'firstUserDefaultChannelGroup' }],
+      metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }, { name: 'purchaseRevenue' }],
+      dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: funnelEvents } } },
+      limit: 100000,
+    } })
+    const nFunnel = storeMetricRows(ctx, 'ga4_funnel', fr.metadata?.timeZone ?? 'property', (fr.rows ?? []).map((r) => {
+      const [date, eventName, firstChannel] = r.dimensionValues.map((v) => v.value)
+      return { date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)}`, dims: { eventName, firstChannel },
+        values: { eventCount: Number(r.metricValues[0].value), totalUsers: Number(r.metricValues[1].value), purchaseRevenue: Number(r.metricValues[2]?.value ?? 0) } }
+    }))
+    logAction(ctx, { runId, tool: 'ga4', action: 'ga4.read', target: `property ${conn.property_id}`, result: `${nFunnel} funnel rows` })
     const seen = new Set(rows.map((r) => r.dims.eventName))
     const missing = events.filter((e) => !seen.has(e))
     const ev = addEvidence(ctx, { runId, kind: 'metric_snapshot', method: 'api', verification: 'VERIFIED',

@@ -6,6 +6,7 @@ import { claudeExecutor, fixtureExecutor } from './executors.mjs'
 import { healthCheck } from './jobs/healthCheck.mjs'
 import { syncBing, syncGa4, syncGsc } from './jobs/sync.mjs'
 import { writeDigest } from './jobs/digest.mjs'
+import { writeOwnerReport } from './jobs/ownerReport.mjs'
 import { prune } from './log.mjs'
 import { pickRunnable, runTask } from './runner.mjs'
 
@@ -33,6 +34,7 @@ export const JOBS = {
   sync_ga4: (ctx, o) => syncGa4(ctx, o),
   sync_bing: (ctx, o) => syncBing(ctx, o),
   digest: (ctx) => writeDigest(ctx),
+  owner_report: (ctx, o) => writeOwnerReport(ctx, o),
   prune: (ctx) => prune(ctx, ctx.config.schedule.retention_days),
   agent_work: async (ctx) => {
     const live = ctx.db.prepare("SELECT COUNT(*) n FROM tasks WHERE lock_owner IS NOT NULL AND lock_expires_at > ?").get(ctx.now().toISOString()).n
