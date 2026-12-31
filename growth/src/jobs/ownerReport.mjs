@@ -47,7 +47,13 @@ export function buildOwnerReport(ctx, period = 'daily') {
   else {
     const to = gscLast, from = addDays(to, -(span - 1)), pTo = addDays(from, -1), pFrom = addDays(pTo, -(span - 1))
     const cur = gscTotals(db, from, to), prev = gscTotals(db, pFrom, pTo)
-    L.push(`- ${span} ngày ${from}…${to} (giờ Los Angeles): **${fmt(cur.clicks)} click** (${pct(cur.clicks, prev.clicks)} so với ${span} ngày trước), ${fmt(cur.impr)} lượt hiển thị (${pct(cur.impr, prev.impr)}), vị trí TB ${cur.pos?.toFixed(1) ?? '–'}.`)
+    // Compare per-day averages so a partial earlier period can't inflate growth.
+    const avg = (t) => (t.days ? { c: t.clicks / t.days, i: t.impr / t.days } : { c: 0, i: 0 })
+    const a = avg(cur), b = avg(prev)
+    const cmp = prev.days >= Math.ceil(span / 2)
+      ? `TB/ngày ${pct(a.c, b.c)} click, ${pct(a.i, b.i)} hiển thị so với ${span} ngày trước${prev.days < span ? ` (kỳ trước chỉ có ${prev.days}/${span} ngày)` : ''}`
+      : `chưa đủ dữ liệu kỳ trước để so sánh (${prev.days}/${span} ngày)`
+    L.push(`- ${span} ngày ${from}…${to} (giờ Los Angeles): **${fmt(cur.clicks)} click**, ${fmt(cur.impr)} lượt hiển thị, vị trí TB ${cur.pos?.toFixed(1) ?? '–'}; ${cmp}.`)
     if (period === 'daily') { const d = gscTotals(db, to, to); L.push(`- Ngày gần nhất có số (${to}): ${fmt(d.clicks)} click, ${fmt(d.impr)} hiển thị.`) }
     if (cur.days < span) L.push(`- Lưu ý: chỉ có ${cur.days}/${span} ngày dữ liệu.`)
     L.push('', 'Trang nhiều click nhất:')
@@ -59,8 +65,8 @@ export function buildOwnerReport(ctx, period = 'daily') {
   else {
     const to = gaLast, from = addDays(to, -(span - 1))
     const f = funnel(db, from, to)
-    const row = (k, label) => { const v = f[k] ?? { all: 0, organic: 0 }; return `- ${label}: ${fmt(v.all)} người (từ Organic Search: ${fmt(v.organic)})` }
-    L.push(`Khoảng ${from}…${to}:`)
+    const row = (k, label) => { const v = f[k] ?? { all: 0, organic: 0 }; return `- ${label}: ${fmt(v.all)} người-ngày (từ Organic Search: ${fmt(v.organic)})` }
+    L.push(`Khoảng ${from}…${to} (người-ngày: cộng số người từng ngày, một người quay lại ngày khác bị đếm lại):`)
     L.push(row('signup_completed', 'Đăng ký xong'), row('export_completed', 'Export thành công'), row('checkout_started', 'Bắt đầu checkout'), row('purchase', 'Mua credit'))
     const p = f.purchase ?? { rev: 0, revOrganic: 0 }
     L.push(`- Doanh thu ghi nhận qua GA4: ${p.rev.toFixed(2)} USD (kênh đầu tiên Organic Search: ${p.revOrganic.toFixed(2)} USD). Đây là số GA4 thấy, không phải số Paddle.`)

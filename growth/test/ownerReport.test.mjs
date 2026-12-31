@@ -11,6 +11,6 @@ test('owner report uses gsc_site and ga4_funnel', async () => {
   storeMetricRows(ctx, 'gsc', 'LA', [{ date: days[13], dims: { q: 1 }, clicks: 999, impressions: 999, position: 1 }])
   storeMetricRows(ctx, 'ga4_funnel', 'p', [{ date: days[13], dims: { eventName: 'purchase', firstChannel: 'Organic Search' }, values: { eventCount: 1, totalUsers: 1, purchaseRevenue: 9.5 } }])
   const r = buildOwnerReport(ctx, 'daily')
-  assert.match(r, /140 click/); assert.match(r, /\+100%/); assert.match(r, /9\.50 USD/); assert.doesNotMatch(r, /999/)
+  assert.match(r, /140 click/); assert.match(r, /\+100% click/); assert.match(r, /9\.50 USD/); assert.doesNotMatch(r, /999/)
   assert.match(r, /\/free-printables/)
 })
